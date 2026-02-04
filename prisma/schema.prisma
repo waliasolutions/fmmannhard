@@ -1,0 +1,141 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+}
+
+enum PaymentProvider {
+  stripe
+  custom
+}
+
+enum MediaProvider {
+  local
+  s3
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  password  String
+  role      Role     @default(EDITOR)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  content   ContentSection[]
+  courses   Course[]
+  products  Product[]
+}
+
+model Page {
+  id        String           @id @default(cuid())
+  slug      String           @unique
+  title     String
+  sections  ContentSection[]
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+}
+
+model ContentSection {
+  id        String   @id @default(cuid())
+  page      Page     @relation(fields: [pageId], references: [id])
+  pageId    String
+  title     String
+  body      String
+  order     Int      @default(0)
+  updatedBy User?    @relation(fields: [updatedById], references: [id])
+  updatedById String?
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+}
+
+model Course {
+  id              String   @id @default(cuid())
+  title           String
+  shortDescription String
+  longDescription String
+  date            String
+  location        String
+  price           String
+  heroImageUrl    String?
+  ctaLink         String?
+  featured        Boolean  @default(false)
+  updatedBy       User?    @relation(fields: [updatedById], references: [id])
+  updatedById     String?
+  updatedAt       DateTime @updatedAt
+  createdAt       DateTime @default(now())
+}
+
+model Product {
+  id            String   @id @default(cuid())
+  title         String
+  slug          String   @unique
+  description   String
+  price         Int
+  compareAtPrice Int?
+  stock         Int
+  categories    String?
+  images        ProductImage[]
+  updatedBy     User?    @relation(fields: [updatedById], references: [id])
+  updatedById   String?
+  updatedAt     DateTime @updatedAt
+  createdAt     DateTime @default(now())
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  product   Product  @relation(fields: [productId], references: [id])
+  productId String
+  url       String
+  alt       String?
+  order     Int      @default(0)
+}
+
+model Order {
+  id        String     @id @default(cuid())
+  email     String
+  status    String
+  total     Int
+  currency  String     @default("CHF")
+  items     OrderItem[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  order     Order   @relation(fields: [orderId], references: [id])
+  orderId   String
+  productId String?
+  title     String
+  quantity  Int
+  price     Int
+}
+
+model Settings {
+  id              String          @id @default(cuid())
+  paymentProvider PaymentProvider @default(stripe)
+  paymentTestMode Boolean         @default(true)
+  paymentPublicKey String?
+  paymentSecretKey String?
+  mediaProvider   MediaProvider   @default(local)
+  s3Bucket        String?
+  s3Region        String?
+  updatedAt       DateTime        @updatedAt
+  updatedBy       String?
+}
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  url       String
+  filename  String
+  createdAt DateTime @default(now())
+}
